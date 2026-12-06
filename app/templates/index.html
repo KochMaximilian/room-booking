@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Room Booking</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f8fa; color: #1f2328; }
+    header { background: #24292f; color: #fff; padding: 1rem 2rem; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: 2rem; max-width: 1100px; }
+    section { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 1.25rem; }
+    h2 { margin-top: 0; font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #eaeef2; }
+    label { display: block; margin: .6rem 0 .2rem; font-weight: 600; }
+    input, select { width: 100%; padding: .45rem; border: 1px solid #d0d7de; border-radius: 6px; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: .55rem 1rem; background: #1f883d; color: #fff; border: 0; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .empty { color: #656d76; }
+  </style>
+</head>
+<body>
+  <header><h1>Room Booking</h1></header>
+  <main>
+    <section>
+      <h2>Rooms</h2>
+      <table>
+        <tr><th>Room</th><th>Seats</th></tr>
+        {% for room in rooms %}
+        <tr><td>{{ room.name }}</td><td>{{ room.capacity }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section>
+      <h2>Book a room</h2>
+      <form method="post" action="/book">
+        <label for="room_id">Room</label>
+        <select id="room_id" name="room_id">
+          {% for room in rooms %}
+          <option value="{{ room.id }}">{{ room.name }} ({{ room.capacity }} seats)</option>
+          {% endfor %}
+        </select>
+        <label for="title">Title</label>
+        <input id="title" name="title" required>
+        <label for="start">Start</label>
+        <input id="start" name="start" type="datetime-local" required>
+        <label for="end">End</label>
+        <input id="end" name="end" type="datetime-local" required>
+        <button type="submit">Book</button>
+      </form>
+    </section>
+
+    <section style="grid-column: 1 / -1">
+      <h2>Today's bookings ({{ today }})</h2>
+      {% if bookings %}
+      <table>
+        <tr><th>Room</th><th>Title</th><th>Start</th><th>End</th></tr>
+        {% for b in bookings %}
+        <tr><td>{{ b.room_name }}</td><td>{{ b.title }}</td><td>{{ b.start[11:16] }}</td><td>{{ b.end[11:16] }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="empty">No bookings today.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

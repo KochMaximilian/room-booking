@@ -1,0 +1,9 @@
+[project]
+name = "room-booking"
+version = "0.1.0"
+description = "Small meeting room booking app: FastAPI API plus one HTML page"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
