@@ -1,17 +1,27 @@
 """FastAPI app: JSON API under /api plus one HTML page at /."""
 
+import csv
+import io
 import os
 from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app import db
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+
+def csv_safe_text(value: str) -> str:
+    if value.lstrip(" ").startswith(("\t", "\r", "\n")) or value.lstrip().startswith(
+        ("=", "+", "-", "@", "＝", "＋", "－", "＠")
+    ):
+        return "'" + value
+    return value
 
 
 class BookingIn(BaseModel):
@@ -61,6 +71,27 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.get("/api/bookings")
     def api_bookings(day: str | None = None):
         return db.list_bookings(db_path, day=day)
+
+    @app.get("/api/bookings.csv")
+    def api_bookings_csv():
+        output = io.StringIO(newline="")
+        writer = csv.writer(output)
+        writer.writerow(["id", "room", "title", "start", "end"])
+        for booking in db.list_bookings(db_path):
+            writer.writerow(
+                [
+                    booking["id"],
+                    csv_safe_text(booking["room_name"]),
+                    csv_safe_text(booking["title"]),
+                    booking["start"],
+                    booking["end"],
+                ]
+            )
+        return Response(
+            content=output.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="bookings.csv"'},
+        )
 
     @app.post("/api/bookings", status_code=201)
     def api_create_booking(booking: BookingIn):

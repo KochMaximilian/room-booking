@@ -32,3 +32,12 @@ def test_list_bookings_filters_by_day(db_path):
     db.create_booking(db_path, room_id, "Tue", "2026-12-08T09:00:00", "2026-12-08T10:00:00")
     titles = [b["title"] for b in db.list_bookings(db_path, day="2026-12-08")]
     assert titles == ["Tue"]
+
+
+def test_list_bookings_orders_filtered_results_by_instant(db_path):
+    room_id = db.list_rooms(db_path)[0]["id"]
+    db.create_booking(db_path, room_id, "UTC", "2026-12-08T09:00:00", "2026-12-08T10:00:00")
+    db.create_booking(db_path, room_id, "Earlier", "2026-12-08T10:00:00+02:00", "2026-12-08T11:00:00+02:00")
+    db.create_booking(db_path, room_id, "Other day", "2026-12-09T01:00:00+02:00", "2026-12-09T02:00:00+02:00")
+    titles = [b["title"] for b in db.list_bookings(db_path, day="2026-12-08")]
+    assert titles == ["Earlier", "UTC"]

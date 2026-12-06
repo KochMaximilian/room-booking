@@ -53,6 +53,7 @@
 
     <section style="grid-column: 1 / -1">
       <h2>Today's bookings ({{ today }})</h2>
+      <a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>
       {% if bookings %}
       <table>
         <tr><th>Room</th><th>Title</th><th>Start</th><th>End</th></tr>
