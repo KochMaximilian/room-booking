@@ -58,7 +58,11 @@ def test_export_bookings_csv_orders_and_quotes_all_bookings(client):
     ]
 
 
-@pytest.mark.parametrize("title", ["=1+1", " +1", "-1", "@sum", "\ttext", "\rtext", "\ntext"])
+@pytest.mark.parametrize(
+    "title",
+    ["=1+1", " +1", "-1", "@sum", "\ttext", " \ttext", "\rtext", "\ntext",
+     "＝1+1", "＋1", "－1", "＠sum"],
+)
 def test_export_bookings_csv_neutralizes_spreadsheet_formulas(client, title):
     room_id = client.get("/api/rooms").json()[0]["id"]
     client.post(

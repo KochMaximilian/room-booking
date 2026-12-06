@@ -17,8 +17,8 @@ TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
 def csv_safe_text(value: str) -> str:
-    if value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(
-        ("=", "+", "-", "@")
+    if value.lstrip(" ").startswith(("\t", "\r", "\n")) or value.lstrip().startswith(
+        ("=", "+", "-", "@", "＝", "＋", "－", "＠")
     ):
         return "'" + value
     return value

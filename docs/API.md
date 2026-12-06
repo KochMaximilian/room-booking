@@ -15,8 +15,9 @@ Returns a `text/csv` attachment named `bookings.csv`. The columns are
 `id,room,title,start,end`, ordered by start time. The room column contains the
 room name. An empty export contains only the header. To prevent spreadsheet
 formula execution, room names and titles starting with a tab, newline, or
-carriage return, or starting with `=`, `+`, `-`, or `@` after whitespace, are
-prefixed with an apostrophe.
+carriage return after optional spaces, or starting with `=`, `+`, `-`, `@`,
+or their full-width equivalents after whitespace, are prefixed with an
+apostrophe.
 
 Errors: No endpoint-specific error statuses.
 
