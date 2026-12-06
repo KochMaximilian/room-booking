@@ -1,6 +1,6 @@
 ---
 name: plan-change
-description: Plan a change before any code is written. Use only when a person asks you to plan an issue or a change.
+description: Plan a change before any code is written. Use only when a person asks you to plan an issue or a change, for example "plan this issue", "make a plan first" or "plan before you build".
 ---
 
 # Plan a change

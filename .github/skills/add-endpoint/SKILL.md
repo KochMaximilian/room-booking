@@ -15,4 +15,6 @@ Work through these steps in order.
 6. **Page (only if the task asks for it).** Show the result in `app/templates/index.html`. No logic in the template.
 7. **Check.** Run `python -m pytest` for the whole suite.
 
+If a step still fails after 3 attempts, stop. Say what you tried and ask the person how to go on.
+
 When done, say which of the 7 steps you did and which did not apply.
