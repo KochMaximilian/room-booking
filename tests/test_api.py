@@ -58,6 +58,36 @@ def test_export_bookings_csv_orders_and_quotes_all_bookings(client):
     ]
 
 
+def test_export_bookings_csv_orders_offsets_and_naive_times_as_utc(client):
+    room_id = client.get("/api/rooms").json()[0]["id"]
+    starts = [
+        "2026-12-10T09:00:00+00:00",
+        "2026-12-10T08:30:00",
+        "2026-12-10T10:00:00+02:00",
+        "2026-12-10T04:30:00-05:00",
+        "2026-12-11T00:15:00+02:00",
+        "2026-12-10T22:15:00.000001+00:00",
+    ]
+    bookings = []
+    for start in starts:
+        response = client.post(
+            "/api/bookings",
+            json={"room_id": room_id, "title": start, "start": start, "end": start},
+        )
+        assert response.status_code == 201
+        bookings.append(response.json())
+
+    response = client.get("/api/bookings.csv")
+    assert response.status_code == 200
+    rows = list(csv.reader(io.StringIO(response.text, newline="")))
+    assert [row[0] for row in rows[1:]] == [
+        str(bookings[i]["id"]) for i in (2, 1, 0, 3, 4, 5)
+    ]
+    assert [row[3] for row in rows[1:]] == [
+        bookings[i]["start"] for i in (2, 1, 0, 3, 4, 5)
+    ]
+
+
 @pytest.mark.parametrize(
     "title",
     ["=1+1", " +1", "-1", "@sum", "\ttext", " \ttext", "\rtext", "\ntext",

@@ -1,6 +1,7 @@
 """Data access for rooms and bookings (SQLite, standard library only)."""
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 SEED_ROOMS = [
@@ -72,7 +73,12 @@ def list_bookings(db_path: str | Path, day: str | None = None) -> list[dict]:
     query += " ORDER BY b.start"
     with connect(db_path) as conn:
         rows = conn.execute(query, params).fetchall()
-    return [dict(row) for row in rows]
+
+    def start_time(row: sqlite3.Row) -> datetime:
+        start = datetime.fromisoformat(row["start"])
+        return start if start.tzinfo is not None else start.replace(tzinfo=timezone.utc)
+
+    return [dict(row) for row in sorted(rows, key=start_time)]
 
 
 def create_booking(

@@ -1,6 +1,9 @@
 # API reference
 
 All times are ISO 8601 (`2026-12-09T14:00:00`).
+Booking lists are ordered by start time, taking UTC offsets into account.
+For ordering, times without an offset are treated as UTC. The optional `day`
+filter matches the date in the stored start time, before offset conversion.
 
 | Method | Path | What it does | Success |
 |---|---|---|---|
