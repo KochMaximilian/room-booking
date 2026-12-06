@@ -6,7 +6,19 @@ All times are ISO 8601 (`2026-12-09T14:00:00`).
 |---|---|---|---|
 | GET | `/api/rooms` | List all rooms | 200 |
 | GET | `/api/bookings?day=YYYY-MM-DD` | List bookings, optionally for one day | 200 |
+| GET | `/api/bookings.csv` | Download all bookings as CSV | 200 |
 | POST | `/api/bookings` | Create a booking | 201 |
+
+## GET /api/bookings.csv
+
+Returns a `text/csv` attachment named `bookings.csv`. The columns are
+`id,room,title,start,end`, ordered by start time. The room column contains the
+room name. An empty export contains only the header. To prevent spreadsheet
+formula execution, room names and titles starting with a tab, newline, or
+carriage return, or starting with `=`, `+`, `-`, or `@` after whitespace, are
+prefixed with an apostrophe.
+
+Errors: No endpoint-specific error statuses.
 
 ## POST /api/bookings
 
