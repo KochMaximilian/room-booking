@@ -45,6 +45,29 @@ def test_seed_today_is_repeatable_and_preserves_existing_bookings(db_path):
     assert len(db.list_bookings(db_path)) == 9
 
 
+def test_seed_today_skips_occupied_slots_and_seeds_other_rooms(db_path):
+    day = date(2026, 12, 9)
+    rooms = db.list_rooms(db_path)
+    existing = db.create_booking(
+        db_path, rooms[0]["id"], "Existing meeting",
+        "2026-12-09T08:45:00", "2026-12-09T09:15:00",
+    )
+
+    seed_today(db_path, day)
+    bookings = db.list_bookings(db_path, day=day.isoformat())
+    assert len(bookings) == 4
+    assert [(b["room_id"], b["title"]) for b in bookings] == [
+        (rooms[0]["id"], "Existing meeting"),
+        (rooms[1]["id"], "Sprint planning"),
+        (rooms[2]["id"], "Design review"),
+        (rooms[3]["id"], "Project kickoff"),
+    ]
+    assert bookings[0]["id"] == existing["id"]
+
+    seed_today(db_path, day)
+    assert db.list_bookings(db_path, day=day.isoformat()) == bookings
+
+
 def test_seed_script_initializes_configured_database(tmp_path):
     db_path = tmp_path / "demo.db"
     script = Path(__file__).resolve().parents[1] / "scripts" / "seed_today.py"
