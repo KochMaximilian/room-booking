@@ -42,11 +42,4 @@ Errors:
 | Status | When |
 |---|---|
 | 404 | `room_id` does not exist |
-| 422 | `end` is before or equal to `start`. `detail`: "End time must be after start time." |
 | 422 | Body is missing a field or a field has the wrong type |
-
-## POST /book (page form)
-
-Creates a booking from the form on the page and redirects to `/` (303).
-If `end` is before or equal to `start`, nothing is saved: the page is shown
-again with status 422 and the message "End time must be after start time."
