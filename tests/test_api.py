@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -142,6 +143,39 @@ def test_index_page_renders(client):
     assert response.status_code == 200
     assert "Book a room" in response.text
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
+
+
+@pytest.mark.parametrize(
+    ("now", "expected_start"),
+    [
+        (datetime(2026, 12, 9, 14, 32), "2026-12-09T15:00"),
+        (datetime(2026, 12, 9, 23, 30), "2026-12-10T00:00"),
+    ],
+)
+def test_index_page_prefills_editable_booking_times(
+    client, monkeypatch, now, expected_start
+):
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.replace(tzinfo=tz) if tz else now
+
+    monkeypatch.setattr("app.main.datetime", FrozenDateTime)
+
+    response = client.get("/")
+
+    expected_end = (
+        datetime.fromisoformat(expected_start) + timedelta(hours=1)
+    ).strftime("%Y-%m-%dT%H:%M")
+    assert response.status_code == 200
+    assert (
+        f'<input id="start" name="start" type="datetime-local" '
+        f'value="{expected_start}" required>'
+    ) in response.text
+    assert (
+        f'<input id="end" name="end" type="datetime-local" '
+        f'value="{expected_end}" required>'
+    ) in response.text
 
 
 def test_form_booking_redirects_home(client):
