@@ -15,6 +15,8 @@ from app import db
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
+END_BEFORE_START = "End time must be after start time."
+
 
 def csv_safe_text(value: str) -> str:
     if value.lstrip(" ").startswith(("\t", "\r", "\n")) or value.lstrip().startswith(
@@ -37,8 +39,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     app = FastAPI(title="Room Booking")
 
-    @app.get("/", response_class=HTMLResponse)
-    def index(request: Request):
+    def render_index(request: Request, error: str | None = None, status_code: int = 200):
         today = date.today().isoformat()
         return TEMPLATES.TemplateResponse(
             request,
@@ -47,11 +48,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "rooms": db.list_rooms(db_path),
                 "bookings": db.list_bookings(db_path, day=today),
                 "today": today,
+                "error": error,
             },
+            status_code=status_code,
         )
+
+    @app.get("/", response_class=HTMLResponse)
+    def index(request: Request):
+        return render_index(request)
 
     @app.post("/book")
     def book_from_form(
+        request: Request,
         room_id: int = Form(...),
         title: str = Form(...),
         start: datetime = Form(...),
@@ -59,6 +67,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     ):
         if db.get_room(db_path, room_id) is None:
             raise HTTPException(status_code=404, detail="Room not found")
+        if end <= start:
+            return render_index(request, error=END_BEFORE_START, status_code=422)
         db.create_booking(
             db_path, room_id, title, start.isoformat(), end.isoformat()
         )
@@ -97,6 +107,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def api_create_booking(booking: BookingIn):
         if db.get_room(db_path, booking.room_id) is None:
             raise HTTPException(status_code=404, detail="Room not found")
+        if booking.end <= booking.start:
+            raise HTTPException(status_code=422, detail=END_BEFORE_START)
         return db.create_booking(
             db_path,
             booking.room_id,
