@@ -40,12 +40,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         today = date.today().isoformat()
+        rooms = db.list_rooms(db_path)
+        capacities = {room["id"]: room["capacity"] for room in rooms}
+        bookings = [
+            {**booking, "room_capacity": capacities[booking["room_id"]]}
+            for booking in db.list_bookings(db_path, day=today)
+        ]
         return TEMPLATES.TemplateResponse(
             request,
             "index.html",
             {
-                "rooms": db.list_rooms(db_path),
-                "bookings": db.list_bookings(db_path, day=today),
+                "rooms": rooms,
+                "bookings": bookings,
                 "today": today,
             },
         )

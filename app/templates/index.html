@@ -56,9 +56,9 @@
       <a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>
       {% if bookings %}
       <table>
-        <tr><th>Room</th><th>Title</th><th>Start</th><th>End</th></tr>
+        <tr><th>Room</th><th>Seats</th><th>Title</th><th>Start</th><th>End</th></tr>
         {% for b in bookings %}
-        <tr><td>{{ b.room_name }}</td><td>{{ b.title }}</td><td>{{ b.start[11:16] }}</td><td>{{ b.end[11:16] }}</td></tr>
+        <tr><td>{{ b.room_name }}</td><td>{{ b.room_capacity }}</td><td>{{ b.title }}</td><td>{{ b.start[11:16] }}</td><td>{{ b.end[11:16] }}</td></tr>
         {% endfor %}
       </table>
       {% else %}

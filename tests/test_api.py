@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -142,6 +143,41 @@ def test_index_page_renders(client):
     assert response.status_code == 200
     assert "Book a room" in response.text
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
+
+
+def test_today_bookings_show_each_room_seat_count_without_changing_api(client):
+    rooms = client.get("/api/rooms").json()
+    today = date.today()
+    created = []
+    for hour, (room, day, title) in enumerate((
+        (rooms[0], today, "First meeting"),
+        (rooms[1], today, "Second meeting"),
+        (rooms[0], today + timedelta(days=1), "Tomorrow meeting"),
+    ), start=9):
+        response = client.post(
+            "/api/bookings",
+            json={
+                "room_id": room["id"],
+                "title": title,
+                "start": f"{day}T{hour:02}:00:00",
+                "end": f"{day}T{hour + 1:02}:00:00",
+            },
+        )
+        assert response.status_code == 201
+        created.append(response.json())
+
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "<th>Room</th><th>Seats</th><th>Title</th>" in response.text
+    for room, title in ((rooms[0], "First meeting"), (rooms[1], "Second meeting")):
+        assert f"<td>{room['name']}</td><td>{room['capacity']}</td><td>{title}</td>" in response.text
+    assert "Tomorrow meeting" not in response.text
+
+    bookings = client.get("/api/bookings", params={"day": today.isoformat()}).json()
+    assert bookings == [
+        {**created[0], "room_name": rooms[0]["name"]},
+        {**created[1], "room_name": rooms[1]["name"]},
+    ]
 
 
 def test_form_booking_redirects_home(client):
