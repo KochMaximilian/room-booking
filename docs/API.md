@@ -7,10 +7,17 @@ filter matches the date in the stored start time, before offset conversion.
 
 | Method | Path | What it does | Success |
 |---|---|---|---|
+| GET | `/` | Display the booking page | 200 |
 | GET | `/api/rooms` | List all rooms | 200 |
 | GET | `/api/bookings?day=YYYY-MM-DD` | List bookings, optionally for one day | 200 |
 | GET | `/api/bookings.csv` | Download all bookings as CSV | 200 |
 | POST | `/api/bookings` | Create a booking | 201 |
+
+## GET /
+
+Displays the rooms table ordered by capacity, largest first.
+
+Errors: No endpoint-specific error statuses.
 
 ## GET /api/bookings.csv
 

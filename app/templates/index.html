@@ -26,7 +26,7 @@
       <h2>Rooms</h2>
       <table>
         <tr><th>Room</th><th>Seats</th></tr>
-        {% for room in rooms %}
+        {% for room in rooms_by_capacity %}
         <tr><td>{{ room.name }}</td><td>{{ room.capacity }}</td></tr>
         {% endfor %}
       </table>

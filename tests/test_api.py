@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -142,6 +143,27 @@ def test_index_page_renders(client):
     assert response.status_code == 200
     assert "Book a room" in response.text
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
+
+
+def test_index_rooms_table_orders_by_capacity_descending(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    table = response.text.split("<table>", 1)[1].split("</table>", 1)[0]
+    assert re.findall(r"<tr><td>([^<]+)</td><td>(\d+)</td></tr>", table) == [
+        ("Cosmos", "12"),
+        ("Atlas", "8"),
+        ("Borealis", "4"),
+        ("Delta", "2"),
+    ]
+    assert [room["name"] for room in client.get("/api/rooms").json()] == [
+        "Atlas", "Borealis", "Cosmos", "Delta"
+    ]
+    select = response.text.split('<select id="room_id" name="room_id">', 1)[1].split(
+        "</select>", 1
+    )[0]
+    assert re.findall(r"<option value=\"\d+\">([^<]+)</option>", select) == [
+        "Atlas (8 seats)", "Borealis (4 seats)", "Cosmos (12 seats)", "Delta (2 seats)"
+    ]
 
 
 def test_form_booking_redirects_home(client):
