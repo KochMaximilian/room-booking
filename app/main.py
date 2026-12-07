@@ -44,7 +44,11 @@ def create_app(db_path: str | None = None) -> FastAPI:
             request,
             "index.html",
             {
-                "rooms": db.list_rooms(db_path),
+                "rooms": sorted(
+                    db.list_rooms(db_path),
+                    key=lambda room: room["capacity"],
+                    reverse=True,
+                ),
                 "bookings": db.list_bookings(db_path, day=today),
                 "today": today,
             },

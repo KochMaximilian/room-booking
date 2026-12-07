@@ -144,6 +144,24 @@ def test_index_page_renders(client):
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
 
 
+def test_index_page_lists_rooms_by_capacity_descending(client):
+    response = client.get("/")
+    rooms_table = response.text.split("<h2>Rooms</h2>", 1)[1].split("</table>", 1)[0]
+    rows = [
+        ("Cosmos", 12),
+        ("Atlas", 8),
+        ("Borealis", 4),
+        ("Delta", 2),
+    ]
+
+    positions = [
+        rooms_table.index(f"<td>{name}</td><td>{capacity}</td>")
+        for name, capacity in rows
+    ]
+
+    assert positions == sorted(positions)
+
+
 def test_form_booking_redirects_home(client):
     room_id = client.get("/api/rooms").json()[0]["id"]
     response = client.post(
