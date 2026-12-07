@@ -3,7 +3,7 @@
 import csv
 import io
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -39,6 +39,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
+        start = datetime.now().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        end = start + timedelta(hours=1)
         today = date.today().isoformat()
         return TEMPLATES.TemplateResponse(
             request,
@@ -47,6 +49,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "rooms": db.list_rooms(db_path),
                 "bookings": db.list_bookings(db_path, day=today),
                 "today": today,
+                "start": start.strftime("%Y-%m-%dT%H:%M"),
+                "end": end.strftime("%Y-%m-%dT%H:%M"),
             },
         )
 

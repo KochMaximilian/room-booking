@@ -1,9 +1,11 @@
 import csv
 import io
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
+import app.main
 from app.main import create_app
 
 
@@ -142,6 +144,27 @@ def test_index_page_renders(client):
     assert response.status_code == 200
     assert "Book a room" in response.text
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
+
+
+def test_index_page_prefills_editable_booking_times(client, monkeypatch):
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 9, 23, 37, 22)
+
+    monkeypatch.setattr(app.main, "datetime", FixedDateTime)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert (
+        '<input id="start" name="start" type="datetime-local" '
+        'value="2026-12-10T00:00" required>'
+    ) in response.text
+    assert (
+        '<input id="end" name="end" type="datetime-local" '
+        'value="2026-12-10T01:00" required>'
+    ) in response.text
 
 
 def test_form_booking_redirects_home(client):
