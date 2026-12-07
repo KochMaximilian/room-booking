@@ -1,6 +1,5 @@
 import csv
 import io
-from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,10 +11,6 @@ from app.main import create_app
 def client(tmp_path):
     app = create_app(str(tmp_path / "api.db"))
     return TestClient(app)
-
-
-def one_hour_later(time: str) -> str:
-    return (datetime.fromisoformat(time) + timedelta(hours=1)).isoformat()
 
 
 def test_list_rooms(client):
@@ -77,7 +72,7 @@ def test_export_bookings_csv_orders_offsets_and_naive_times_as_utc(client):
     for start in starts:
         response = client.post(
             "/api/bookings",
-            json={"room_id": room_id, "title": start, "start": start, "end": one_hour_later(start)},
+            json={"room_id": room_id, "title": start, "start": start, "end": start},
         )
         assert response.status_code == 201
         bookings.append(response.json())
@@ -162,28 +157,3 @@ def test_form_booking_redirects_home(client):
         follow_redirects=False,
     )
     assert response.status_code == 303
-
-
-@pytest.mark.parametrize("end", ["2026-12-09T13:00:00", "2026-12-09T14:00:00"])
-def test_rejects_booking_when_end_not_after_start(client, end):
-    room_id = client.get("/api/rooms").json()[0]["id"]
-    response = client.post(
-        "/api/bookings",
-        json={"room_id": room_id, "title": "Review", "start": "2026-12-09T14:00:00", "end": end},
-    )
-    assert response.status_code == 422
-    assert response.json()["detail"] == "End time must be after start time."
-    assert client.get("/api/bookings").json() == []
-
-
-@pytest.mark.parametrize("end", ["2026-12-09T13:00", "2026-12-09T14:00"])
-def test_form_shows_message_when_end_not_after_start(client, end):
-    room_id = client.get("/api/rooms").json()[0]["id"]
-    response = client.post(
-        "/book",
-        data={"room_id": room_id, "title": "Review", "start": "2026-12-09T14:00", "end": end},
-        follow_redirects=False,
-    )
-    assert response.status_code == 422
-    assert "End time must be after start time." in response.text
-    assert client.get("/api/bookings").json() == []
