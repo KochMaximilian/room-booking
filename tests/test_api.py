@@ -144,6 +144,30 @@ def test_index_page_renders(client):
     assert '<a href="/api/bookings.csv" download="bookings.csv">Export CSV</a>' in response.text
 
 
+def test_index_page_sorts_rooms_by_capacity_without_changing_other_orders(client):
+    api_rooms = client.get("/api/rooms").json()
+    response = client.get("/")
+    assert response.status_code == 200
+
+    rooms_table = response.text.split("<h2>Rooms</h2>", 1)[1].split("</table>", 1)[0]
+    table_order = sorted(api_rooms, key=lambda room: room["capacity"], reverse=True)
+    table_positions = [
+        rooms_table.index(f"<td>{room['name']}</td>") for room in table_order
+    ]
+    assert table_positions == sorted(table_positions)
+
+    room_select = response.text.split('<select id="room_id"', 1)[1].split(
+        "</select>", 1
+    )[0]
+    dropdown_positions = [
+        room_select.index(f'<option value="{room["id"]}">') for room in api_rooms
+    ]
+    assert dropdown_positions == sorted(dropdown_positions)
+    assert [room["name"] for room in api_rooms] == sorted(
+        room["name"] for room in api_rooms
+    )
+
+
 def test_form_booking_redirects_home(client):
     room_id = client.get("/api/rooms").json()[0]["id"]
     response = client.post(
