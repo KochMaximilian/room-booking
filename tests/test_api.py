@@ -157,3 +157,70 @@ def test_form_booking_redirects_home(client):
         follow_redirects=False,
     )
     assert response.status_code == 303
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "expected"),
+    [
+        ("2026-12-09T10:30:00", "2026-12-09T11:30:00", 409),
+        ("2026-12-09T09:00:00", "2026-12-09T12:00:00", 409),
+        ("2026-12-09T10:15:00", "2026-12-09T10:45:00", 409),
+        ("2026-12-09T09:00:00", "2026-12-09T10:00:00", 201),
+        ("2026-12-09T11:00:00", "2026-12-09T12:00:00", 201),
+        ("2026-12-09T12:00:00", "2026-12-09T13:00:00", 201),
+        ("2026-12-09T12:30:00+02:00", "2026-12-09T13:30:00+02:00", 409),
+    ],
+)
+def test_booking_overlap_and_boundaries(client, start, end, expected):
+    rooms = client.get("/api/rooms").json()
+    booking = {"room_id": rooms[0]["id"], "title": "Meeting", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00"}
+    assert client.post("/api/bookings", json=booking).status_code == 201
+    response = client.post("/api/bookings", json={**booking, "start": start, "end": end})
+    assert response.status_code == expected
+    if expected == 409:
+        assert "already booked" in response.json()["detail"]
+        assert "Choose another" in response.json()["detail"]
+        assert len(client.get("/api/bookings").json()) == 1
+    assert client.post("/api/bookings", json={**booking, "room_id": rooms[1]["id"]}).status_code == 201
+
+
+def test_free_rooms_endpoint_and_page_show_availability(client):
+    rooms = client.get("/api/rooms").json()
+    client.post("/api/bookings", json={"room_id": rooms[0]["id"], "title": "Meeting", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00"})
+    params = {"start": "2026-12-09T10:30:00", "end": "2026-12-09T11:30:00"}
+    response = client.get("/api/rooms/free", params=params)
+    assert response.status_code == 200
+    assert response.json() == rooms[1:]
+    page = client.get("/", params={"free_start": params["start"], "free_end": params["end"]})
+    assert page.status_code == 200
+    assert "Find free rooms" in page.text
+    assert "Borealis" in page.text.split("Available rooms")[1]
+    assert "Atlas" not in page.text.split("Available rooms")[1]
+
+
+@pytest.mark.parametrize("params", [{}, {"start": "bad", "end": "2026-12-09T11:00:00"}, {"start": "2026-12-09T10:00:00"}])
+def test_free_rooms_rejects_missing_or_invalid_times(client, params):
+    assert client.get("/api/rooms/free", params=params).status_code == 422
+
+
+def test_free_room_page_rejects_incomplete_search(client):
+    response = client.get("/", params={"free_start": "2026-12-09T10:00"})
+    assert response.status_code == 422
+    assert "both start and end" in response.json()["detail"]
+
+
+def test_form_booking_conflict_shows_message_without_saving(client):
+    room_id = client.get("/api/rooms").json()[0]["id"]
+    booking = {"room_id": room_id, "title": "Meeting", "start": "2026-12-09T10:00", "end": "2026-12-09T11:00"}
+    assert client.post("/book", data=booking, follow_redirects=False).status_code == 303
+    response = client.post("/book", data={**booking, "start": "2026-12-09T10:30"})
+    assert response.status_code == 409
+    assert "already booked" in response.text
+    assert len(client.get("/api/bookings").json()) == 1
+
+
+def test_free_room_page_shows_when_no_rooms_are_available(client):
+    for room in client.get("/api/rooms").json():
+        client.post("/api/bookings", json={"room_id": room["id"], "title": "Meeting", "start": "2026-12-09T10:00", "end": "2026-12-09T11:00"})
+    response = client.get("/", params={"free_start": "2026-12-09T10:00", "free_end": "2026-12-09T11:00"})
+    assert "No rooms free" in response.text

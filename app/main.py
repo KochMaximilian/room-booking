@@ -37,8 +37,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     app = FastAPI(title="Room Booking")
 
-    @app.get("/", response_class=HTMLResponse)
-    def index(request: Request):
+    def render_index(request: Request, free_rooms=None, error=None, status_code=200):
         today = date.today().isoformat()
         return TEMPLATES.TemplateResponse(
             request,
@@ -47,11 +46,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "rooms": db.list_rooms(db_path),
                 "bookings": db.list_bookings(db_path, day=today),
                 "today": today,
+                "free_rooms": free_rooms,
+                "error": error,
             },
+            status_code=status_code,
         )
+
+    @app.get("/", response_class=HTMLResponse)
+    def index(
+        request: Request, free_start: datetime | None = None, free_end: datetime | None = None
+    ):
+        if (free_start is None) != (free_end is None):
+            raise HTTPException(status_code=422, detail="Provide both start and end times.")
+        free_rooms = None
+        if free_start is not None and free_end is not None:
+            free_rooms = db.list_free_rooms(db_path, free_start.isoformat(), free_end.isoformat())
+        return render_index(request, free_rooms=free_rooms)
 
     @app.post("/book")
     def book_from_form(
+        request: Request,
         room_id: int = Form(...),
         title: str = Form(...),
         start: datetime = Form(...),
@@ -59,14 +73,19 @@ def create_app(db_path: str | None = None) -> FastAPI:
     ):
         if db.get_room(db_path, room_id) is None:
             raise HTTPException(status_code=404, detail="Room not found")
-        db.create_booking(
-            db_path, room_id, title, start.isoformat(), end.isoformat()
-        )
+        try:
+            db.create_booking(db_path, room_id, title, start.isoformat(), end.isoformat())
+        except db.BookingConflict as exc:
+            return render_index(request, error=str(exc), status_code=409)
         return RedirectResponse(url="/", status_code=303)
 
     @app.get("/api/rooms")
     def api_rooms():
         return db.list_rooms(db_path)
+
+    @app.get("/api/rooms/free")
+    def api_free_rooms(start: datetime, end: datetime):
+        return db.list_free_rooms(db_path, start.isoformat(), end.isoformat())
 
     @app.get("/api/bookings")
     def api_bookings(day: str | None = None):
@@ -97,13 +116,16 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def api_create_booking(booking: BookingIn):
         if db.get_room(db_path, booking.room_id) is None:
             raise HTTPException(status_code=404, detail="Room not found")
-        return db.create_booking(
-            db_path,
-            booking.room_id,
-            booking.title,
-            booking.start.isoformat(),
-            booking.end.isoformat(),
-        )
+        try:
+            return db.create_booking(
+                db_path,
+                booking.room_id,
+                booking.title,
+                booking.start.isoformat(),
+                booking.end.isoformat(),
+            )
+        except db.BookingConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return app
 

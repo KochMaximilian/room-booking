@@ -32,7 +32,10 @@ def seed_today(db_path: str | Path, day: date | None = None) -> None:
             f"{today}T{end}",
         )
         if booking not in existing:
-            db.create_booking(db_path, *booking)
+            try:
+                db.create_booking(db_path, *booking)
+            except db.BookingConflict:
+                continue
 
 
 if __name__ == "__main__":

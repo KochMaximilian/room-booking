@@ -34,6 +34,9 @@
 
     <section>
       <h2>Book a room</h2>
+      {% if error %}
+      <p role="alert">{{ error }}</p>
+      {% endif %}
       <form method="post" action="/book">
         <label for="room_id">Room</label>
         <select id="room_id" name="room_id">
@@ -49,6 +52,29 @@
         <input id="end" name="end" type="datetime-local" required>
         <button type="submit">Book</button>
       </form>
+    </section>
+
+    <section>
+      <h2>Find free rooms</h2>
+      <form method="get" action="/">
+        <label for="free_start">Start</label>
+        <input id="free_start" name="free_start" type="datetime-local" required>
+        <label for="free_end">End</label>
+        <input id="free_end" name="free_end" type="datetime-local" required>
+        <button type="submit">Find free rooms</button>
+      </form>
+      {% if free_rooms is not none %}
+      <h3>Available rooms</h3>
+      {% if free_rooms %}
+      <ul>
+        {% for room in free_rooms %}
+        <li>{{ room.name }} ({{ room.capacity }} seats)</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No rooms free.</p>
+      {% endif %}
+      {% endif %}
     </section>
 
     <section style="grid-column: 1 / -1">
