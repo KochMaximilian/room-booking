@@ -95,6 +95,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     @app.post("/api/bookings", status_code=201)
     def api_create_booking(booking: BookingIn):
+        if not booking.title.strip():
+            raise HTTPException(
+                status_code=422, detail="Please give the booking a title."
+            )
         if db.get_room(db_path, booking.room_id) is None:
             raise HTTPException(status_code=404, detail="Room not found")
         return db.create_booking(
