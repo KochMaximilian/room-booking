@@ -109,19 +109,37 @@ def test_export_bookings_csv_neutralizes_spreadsheet_formulas(client, title):
     assert rows[1][2] == "'" + title
 
 
-def test_create_booking(client):
+@pytest.mark.parametrize("title", ["Design review", "  Design review  "])
+def test_create_booking(client, title):
     room_id = client.get("/api/rooms").json()[0]["id"]
     response = client.post(
         "/api/bookings",
         json={
             "room_id": room_id,
-            "title": "Design review",
+            "title": title,
             "start": "2026-12-09T14:00:00",
             "end": "2026-12-09T15:00:00",
         },
     )
     assert response.status_code == 201
-    assert response.json()["title"] == "Design review"
+    assert response.json()["title"] == title
+
+
+@pytest.mark.parametrize("title", ["", " ", "   ", " \t\n", "\u00a0"])
+def test_rejects_booking_with_empty_title(client, title):
+    room_id = client.get("/api/rooms").json()[0]["id"]
+    response = client.post(
+        "/api/bookings",
+        json={
+            "room_id": room_id,
+            "title": title,
+            "start": "2026-12-09T14:00:00",
+            "end": "2026-12-09T15:00:00",
+        },
+    )
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Please give the booking a title."}
+    assert client.get("/api/bookings").json() == []
 
 
 def test_create_booking_unknown_room(client):
