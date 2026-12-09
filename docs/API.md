@@ -42,4 +42,4 @@ Errors:
 | Status | When |
 |---|---|
 | 404 | `room_id` does not exist |
-| 422 | Body is missing a field or a field has the wrong type |
+| 422 | Body is missing a field, a field has the wrong type, or `title` is empty or only whitespace. For an empty title, `detail` is `"Please give the booking a title."` |
